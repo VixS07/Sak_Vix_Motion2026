@@ -58,15 +58,16 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        //if were not on the ground, start counting up for coyote time
         if (!IsGrounded())
         {
             t += Time.deltaTime;
         }
+        //reset our time when were not jumping
         else if (IsGrounded() && !wasJumpTriggered)
         {
             t = 0;
         }
-        Debug.Log(wasJumpTriggered);
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -103,10 +104,7 @@ public class PlayerController : MonoBehaviour
         }
 
         //apply gravity
-        //if (!IsGrounded())
-        //{
-        //    currentVelocity.y += gravity * Time.deltaTime;
-        //}
+
         currentVelocity.y += gravity * Time.deltaTime;
 
         if (currentVelocity.y < terminalSpeed)
@@ -165,16 +163,15 @@ public class PlayerController : MonoBehaviour
             playerInput = context.ReadValue<Vector2>();
         }
 
-        //make sure were only moving horizontally
-        //playerInput.y = 0f;
     }
 
     public void OnJump(InputAction.CallbackContext context)
     {
-        //|| !IsGrounded() && t > coyoteTime 
+        //if we use jump input and were within the coyote time window
         if (context.performed && t < coyoteTime)
         {
             wasJumpTriggered = true;
+            //when we do jump max out the time so we cant double jump
             t = coyoteTime;
         }
     }
