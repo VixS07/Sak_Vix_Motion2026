@@ -1708,12 +1708,12 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1433354315}
+  - component: {fileID: 1433354319}
   - component: {fileID: 1433354314}
   - component: {fileID: 1433354316}
   - component: {fileID: 1433354313}
   - component: {fileID: 1433354318}
   - component: {fileID: 1433354317}
-  - component: {fileID: 1433354319}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1765,9 +1765,11 @@ MonoBehaviour:
     m_Bits: 64
   gravity: 0
   apexHeight: 4
-  apexTime: 1
+  apexTime: 0.5
   InitialJumpVelocity: 0
-  terminalSpeed: -2
+  coyoteTime: 0.5
+  t: 0
+  terminalSpeed: -10
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
@@ -1930,7 +1932,19 @@ MonoBehaviour:
     m_ActionId: 27c5f898-bc57-4ee1-8800-db469aca5fe3
     m_ActionName: 'Player/Crouch[/Keyboard/c]'
   - m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1433354314}
+        m_TargetAssemblyTypeName: PlayerController, Assembly-CSharp
+        m_MethodName: OnJump
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
     m_ActionId: f1ba0d36-48eb-4cd5-b651-1c94a6531f70
     m_ActionName: 'Player/Jump[/Keyboard/space]'
   - m_PersistentCalls:

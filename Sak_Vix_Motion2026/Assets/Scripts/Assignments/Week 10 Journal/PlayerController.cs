@@ -24,8 +24,10 @@ public class PlayerController : MonoBehaviour
     public float apexTime;
     public float InitialJumpVelocity;
 
+    public float coyoteTime;
+    public float t;
+
     bool wasJumpTriggered;
-    bool stayOnGround;
     public float terminalSpeed;
     FacingDirection current;
     public enum FacingDirection
@@ -52,16 +54,19 @@ public class PlayerController : MonoBehaviour
         //The input from the player needs to be determined and then passed in the to the MovementUpdate which should
         //manage the actual movement of the character.
         MovementUpdate(playerInput);
-        Debug.Log(IsGrounded());
     }
 
     void Update()
     {
-        if (playerInput.y > 0 && IsGrounded())
+        if (!IsGrounded())
         {
-            stayOnGround = false;
-            wasJumpTriggered = true;
+            t += Time.deltaTime;
         }
+        else if (IsGrounded() && !wasJumpTriggered)
+        {
+            t = 0;
+        }
+        Debug.Log(wasJumpTriggered);
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -98,10 +103,11 @@ public class PlayerController : MonoBehaviour
         }
 
         //apply gravity
-        if (!IsGrounded())
-        {
-            currentVelocity.y += gravity * Time.deltaTime;
-        }
+        //if (!IsGrounded())
+        //{
+        //    currentVelocity.y += gravity * Time.deltaTime;
+        //}
+        currentVelocity.y += gravity * Time.deltaTime;
 
         if (currentVelocity.y < terminalSpeed)
         {
@@ -161,6 +167,16 @@ public class PlayerController : MonoBehaviour
 
         //make sure were only moving horizontally
         //playerInput.y = 0f;
+    }
+
+    public void OnJump(InputAction.CallbackContext context)
+    {
+        //|| !IsGrounded() && t > coyoteTime 
+        if (context.performed && t < coyoteTime)
+        {
+            wasJumpTriggered = true;
+            t = coyoteTime;
+        }
     }
 
 }
