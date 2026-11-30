@@ -48,8 +48,6 @@ public class PlayerController : MonoBehaviour
 
     private MoveState currentMoveState = MoveState.idle;
 
-    private bool isDashing;
-
     // Start is called before the first frame update
     void Start()
     {
@@ -86,27 +84,46 @@ public class PlayerController : MonoBehaviour
         {
             coyoteTime = 0;
         }
-        if (dashing)
-        {
-            dashTime += Time.deltaTime;
-        }
-        if(dashTime >= dashMaxTime)
-        {
-            dashing = false;
-            dashTime = dashMaxTime + 1f;
-        }
+        //if (dashing)
+        //{
+        //    dashTime += Time.deltaTime;
+        //}
+        //if(dashTime >= dashMaxTime)
+        //{
+        //    dashing = false;
+        //    dashTime = dashMaxTime + 1f;
+        //}
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
         currentVelocity.y = rb.linearVelocity.y;
+
+        //if we are dahsing, call upon dash movement
+        if(dashing)
+        {
+            currentVelocity = DashUpdate(currentVelocity, playerInput);
+        }
+
+        //if we are not dashing then apply input stuff as normal for horizontal motion
+        if (!dashing)
+        {
+            currentVelocity = WalkUpdate(currentVelocity, playerInput);
+        }
+
+
+        //moving the rigid body
+        //https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/linearvelocity
+        rb.linearVelocity = currentVelocity;
+    }
+
+    private Vector2 WalkUpdate(Vector2 currentVelocity, Vector2 playerInput)
+    {
         //acceleration
         currentVelocity.x += playerInput.normalized.x * maxAcceleration * Time.deltaTime;
 
-
         //making sure we dont pass max when were not sprinting
-        if ( !dashing) 
-        { 
+
         if (currentVelocity.x > maxSpeed)
         {
             currentVelocity.x = maxSpeed;
@@ -115,28 +132,12 @@ public class PlayerController : MonoBehaviour
         {
             currentVelocity.x = -maxSpeed;
         }
-        }
 
-        if (dashing)
-        {
-            //are we facing left
-            if(current == FacingDirection.left)
-            {
-
-            }
-            //are we facing right
-            if (current == FacingDirection.right)
-            {
-
-            }
-        }
-        
-
-        if(playerInput == Vector2.zero)
+        if (playerInput == Vector2.zero)
         {
             currentVelocity.x -= currentVelocity.normalized.x * maxDeceleration * Time.deltaTime;
             //making sure we decelerate properly
-            if(currentVelocity.x < 0.1f && currentVelocity.x > -0.1f)
+            if (currentVelocity.x < 0.1f && currentVelocity.x > -0.1f)
             {
                 currentVelocity.x = 0f;
             }
@@ -157,9 +158,40 @@ public class PlayerController : MonoBehaviour
             currentVelocity.y = terminalSpeed;
         }
 
-        //moving the rigid body
-        //https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/linearvelocity
-        rb.linearVelocity = currentVelocity;
+        return currentVelocity;
+    }
+
+    private Vector2 DashUpdate(Vector2 currentVelocity, Vector2 playerInput)
+    {
+        //used facing direction since I know ive played games where im standing still and still able to dash
+        //so I wanted to emulate that
+        //dash towards the left
+        if(current == FacingDirection.left)
+        {
+            currentVelocity.x = -dashSpeed;
+
+        }
+        //dash towards the right
+        if(current == FacingDirection.right)
+        {
+            currentVelocity.x = dashSpeed;
+        }
+        //prevents diagonal dashing
+        currentVelocity.y = 0;
+
+        //increase our dash time tracker
+        dashTime += Time.deltaTime;
+        
+        //turn off dashing when we pass the time
+        if (dashTime >= dashMaxTime)
+        {
+            dashing = false;
+        }
+
+        Debug.Log("dashing");
+
+
+        return currentVelocity;
     }
 
     public bool IsWalking()
@@ -184,13 +216,17 @@ public class PlayerController : MonoBehaviour
 
     public FacingDirection GetFacingDirection()
     {
-        if (playerInput.x < 0)
+        //dont move direction during dash so we have to finish the dash in the direction we're facing
+        if (!dashing)
         {
-            current = FacingDirection.left;
-        }
-        else if (playerInput.x > 0)
-        {
-            current = FacingDirection.right;
+            if (playerInput.x < 0)
+            {
+                current = FacingDirection.left;
+            }
+            else if (playerInput.x > 0)
+            {
+                current = FacingDirection.right;
+            }
         }
         //theres no player input, return whatever it was last
 
@@ -212,7 +248,9 @@ public class PlayerController : MonoBehaviour
     public void OnJump(InputAction.CallbackContext context)
     {
         //if we use jump input and were within the coyote time window
-        if (context.performed && coyoteTime < coyoteMaxTime)
+        //dont get jump input when we are dashing
+        //had an issue where if i had jump input, it would just wait until after the dash is done to call it
+        if (context.performed && coyoteTime < coyoteMaxTime && !dashing)
         {
             wasJumpTriggered = true;
             //when we do jump max out the time so we cant double jump
@@ -220,13 +258,12 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    public void OnSprint(InputAction.CallbackContext context)
+    public void OnDash(InputAction.CallbackContext context)
     {
         if (context.performed)
         {
             dashing = true;
             dashTime = 0f;
-            Debug.Log("sprinting");
         }
     }
 
