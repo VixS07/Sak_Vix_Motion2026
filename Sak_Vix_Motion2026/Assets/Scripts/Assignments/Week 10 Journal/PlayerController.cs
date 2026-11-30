@@ -24,16 +24,31 @@ public class PlayerController : MonoBehaviour
     public float apexTime;
     public float InitialJumpVelocity;
 
+    public float coyoteMaxTime;
     public float coyoteTime;
-    public float t;
 
     bool wasJumpTriggered;
     public float terminalSpeed;
     FacingDirection current;
+
+    public bool dashing;
+    public float dashTime;
+    public float dashMaxTime;
+    public float dashSpeed;
+
     public enum FacingDirection
     {
         left, right
     }
+
+    public enum MoveState
+    {
+        idle, move, walk, jump
+    }
+
+    private MoveState currentMoveState = MoveState.idle;
+
+    private bool isDashing;
 
     // Start is called before the first frame update
     void Start()
@@ -46,6 +61,9 @@ public class PlayerController : MonoBehaviour
         //gravity
         gravity = -2 * apexHeight / ((apexTime)*(apexTime));
         InitialJumpVelocity = 2 * apexHeight / apexTime;
+
+        //making sure sprtint time is above sprint max time
+        dashTime = dashMaxTime + 1f;
     }
 
     // Update is called once per frame
@@ -61,12 +79,21 @@ public class PlayerController : MonoBehaviour
         //if were not on the ground, start counting up for coyote time
         if (!IsGrounded())
         {
-            t += Time.deltaTime;
+            coyoteTime += Time.deltaTime;
         }
         //reset our time when were not jumping
         else if (IsGrounded() && !wasJumpTriggered)
         {
-            t = 0;
+            coyoteTime = 0;
+        }
+        if (dashing)
+        {
+            dashTime += Time.deltaTime;
+        }
+        if(dashTime >= dashMaxTime)
+        {
+            dashing = false;
+            dashTime = dashMaxTime + 1f;
         }
     }
 
@@ -77,15 +104,33 @@ public class PlayerController : MonoBehaviour
         currentVelocity.x += playerInput.normalized.x * maxAcceleration * Time.deltaTime;
 
 
-        //making sure we dont pass max
-        if(currentVelocity.x > maxSpeed)
+        //making sure we dont pass max when were not sprinting
+        if ( !dashing) 
+        { 
+        if (currentVelocity.x > maxSpeed)
         {
             currentVelocity.x = maxSpeed;
         }
-        if(currentVelocity.x < -maxSpeed)
+        if (currentVelocity.x < -maxSpeed)
         {
             currentVelocity.x = -maxSpeed;
         }
+        }
+
+        if (dashing)
+        {
+            //are we facing left
+            if(current == FacingDirection.left)
+            {
+
+            }
+            //are we facing right
+            if (current == FacingDirection.right)
+            {
+
+            }
+        }
+        
 
         if(playerInput == Vector2.zero)
         {
@@ -120,7 +165,7 @@ public class PlayerController : MonoBehaviour
     public bool IsWalking()
     {
         //is there no velocity pushing movement
-        if(currentVelocity.x == 0)
+        if(rb.linearVelocity.x == 0)
         {
             return false;
         }
@@ -132,7 +177,9 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
-        return Physics2D.Raycast(transform.position, Vector2.down, groundDist, ground);
+        //Debug.DrawLine(transform.position, transform.position + Vector3.down * groundDist, Color.rebeccaPurple);
+        bool grounded = Physics2D.Raycast(transform.position, Vector2.down, groundDist, ground);
+        return grounded;
     }
 
     public FacingDirection GetFacingDirection()
@@ -140,18 +187,15 @@ public class PlayerController : MonoBehaviour
         if (playerInput.x < 0)
         {
             current = FacingDirection.left;
-            return FacingDirection.left;
         }
         else if (playerInput.x > 0)
         {
             current = FacingDirection.right;
-            return FacingDirection.right;
         }
         //theres no player input, return whatever it was last
-        else
-        {
-            return current;
-        }
+
+        return current;
+        
     }
 
     //code retrieved through last years repository 
@@ -168,11 +212,21 @@ public class PlayerController : MonoBehaviour
     public void OnJump(InputAction.CallbackContext context)
     {
         //if we use jump input and were within the coyote time window
-        if (context.performed && t < coyoteTime)
+        if (context.performed && coyoteTime < coyoteMaxTime)
         {
             wasJumpTriggered = true;
             //when we do jump max out the time so we cant double jump
-            t = coyoteTime;
+            coyoteTime = coyoteMaxTime;
+        }
+    }
+
+    public void OnSprint(InputAction.CallbackContext context)
+    {
+        if (context.performed)
+        {
+            dashing = true;
+            dashTime = 0f;
+            Debug.Log("sprinting");
         }
     }
 
