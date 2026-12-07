@@ -1765,7 +1765,7 @@ MonoBehaviour:
     m_Bits: 64
   gravity: 0
   apexHeight: 4
-  apexTime: 0.5
+  apexTime: 0.7
   InitialJumpVelocity: 0
   coyoteTime: 0.5
   t: 0

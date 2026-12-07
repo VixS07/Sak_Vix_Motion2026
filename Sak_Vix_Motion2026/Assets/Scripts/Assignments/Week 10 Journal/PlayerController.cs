@@ -30,6 +30,13 @@ public class PlayerController : MonoBehaviour
     bool wasJumpTriggered;
     public float terminalSpeed;
     FacingDirection current;
+
+    //dashing
+    public int maxCharge;
+    public float chargeHeldTime;
+    public float chargeMaxTime;
+    public float chargeScaling;
+
     public enum FacingDirection
     {
         left, right
