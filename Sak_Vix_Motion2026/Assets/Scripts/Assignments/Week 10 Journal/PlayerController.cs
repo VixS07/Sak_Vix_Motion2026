@@ -1,30 +1,35 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
+    //inclass week 13
+    public UnityEvent<VisualState> onVisualStateChange;
+
+
     Vector2 playerInput = new Vector2();
     Rigidbody2D rb;
 
-    float maxSpeed;
-    float accelerationTime;
-    float decelerationTime;
+    float maxSpeed = 4f;
+    float accelerationTime = 0.6f;
+    float decelerationTime = 0.5f;
     float maxAcceleration;
     float maxDeceleration;
     public Vector2 currentVelocity;
 
-    public float groundDist;
+    float groundDist = 0.68f;
     public LayerMask ground;
 
     //gravity implimentation
-    public float gravity;
-    public float apexHeight;
-    public float apexTime;
-    public float InitialJumpVelocity;
+    float gravity;
+    float apexHeight = 8f;
+    float apexTime = 1;
+    float InitialJumpVelocity;
 
-    public float coyoteMaxTime;
+    float coyoteMaxTime = 1f;
     public float coyoteTime;
 
     public bool wasJumpTriggered;
@@ -49,18 +54,20 @@ public class PlayerController : MonoBehaviour
     public float wallDist;
     public float wallGravity;
     public float wallJumpLaunch;
+    public bool sliding;
+    public float wallInitialVelocity;
 
     public enum FacingDirection
     {
         left, right
     }
 
-    public enum MoveState
+    public enum VisualState
     {
         idle, move, walk, jump
     }
 
-    //private MoveState currentMoveState = MoveState.idle;
+    private VisualState currentVisualState = VisualState.idle;
 
     // Start is called before the first frame update
     void Start()
@@ -100,6 +107,8 @@ public class PlayerController : MonoBehaviour
             onRightWall = false;
         }
         ChargeUpdate();
+
+        StateUpdate();
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -159,8 +168,34 @@ public class PlayerController : MonoBehaviour
 
         if (wasJumpTriggered)
         {
-            //go up
-            currentVelocity.y = InitialJumpVelocity;
+            //is this a regular ground jumo
+            if (!OnWall())
+            {
+                //go up
+                currentVelocity.y = InitialJumpVelocity;
+
+            }
+
+            //are we on the wall
+            if (OnWall())
+            {
+                //go up
+                currentVelocity.y = wallInitialVelocity;
+
+                //check facing direction so we know which way our jump should go
+                //jump towards the right
+                if (current == FacingDirection.left)
+                {
+                    currentVelocity.x = wallJumpLaunch;
+                    Debug.Log("right");
+                }
+                //jump towards the left
+                if (current == FacingDirection.right)
+                {
+                    currentVelocity.x = -wallJumpLaunch;
+                }
+
+            }
 
             //reset
             wasJumpTriggered = false;
@@ -204,28 +239,30 @@ public class PlayerController : MonoBehaviour
     private Vector2 WallJump(Vector2 currentVel)
     {
         //lessen gravity to give a sliding effect, only when we are not trying to jump
-        if (!wasJumpTriggered)
-        {
-            wallGravity = -2;
-            currentVel.y = wallGravity;
-        }
-        if (wasJumpTriggered)
-        {
-            //go up
-            currentVel.y = InitialJumpVelocity;
+        //if (sliding)
+        //{
+        //    wallGravity = -2;
+        //    currentVel.y = wallGravity;
+        //}
 
-            //check facing direction so we know which way our jump should go
-            //jump towards the right
-            if (current == FacingDirection.left)
-            {
-                currentVelocity.x = wallJumpLaunch;
-            }
-            //jump towards the left
-            if (current == FacingDirection.right)
-            {
-                currentVelocity.x = -wallJumpLaunch;
-            }
-        }
+        //if (wasJumpTriggered)
+        //{
+        //    ////go up
+        //    //currentVel.y = InitialJumpVelocity;
+            
+        //    //check facing direction so we know which way our jump should go
+        //    //jump towards the right
+        //    if (current == FacingDirection.left)
+        //    {
+        //        currentVelocity.x = wallJumpLaunch;
+        //        Debug.Log("right");
+        //    }
+        //    //jump towards the left
+        //    if (current == FacingDirection.right)
+        //    {
+        //        currentVelocity.x = -wallJumpLaunch;
+        //    }
+        //}
 
         //reset coyote time so we are able to jump
         coyoteTime = 0f;
@@ -334,6 +371,64 @@ public class PlayerController : MonoBehaviour
         return current;
         
     }
+    private void StateUpdate()
+    {
+        bool isWalking = IsWalking();
+        bool isGrounded = IsGrounded();
+        
+        switch (currentVisualState)
+        {
+            case VisualState.idle:
+                //do stuff because the character is idle
+                if(isWalking)
+                {
+                    currentVisualState = VisualState.walk;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if (!isGrounded)
+                {
+                    currentVisualState = VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+
+            case VisualState.walk:
+                //do stuff because the character is walking
+                if (!isWalking)
+                {
+                    currentVisualState = VisualState.idle;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if (!isGrounded)
+                {
+                    currentVisualState = VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+
+            case VisualState.jump:
+                //do stuff because the character is jumping
+
+                if (isGrounded)
+                {
+                    if (isWalking)
+                    {
+                        currentVisualState = VisualState.walk;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                    else
+                    {
+                        currentVisualState = VisualState.idle;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                }
+                break;
+        }
+
+    }
+
+
+
 
     //code retrieved through last years repository 
     public void OnMove(InputAction.CallbackContext context)
@@ -353,7 +448,6 @@ public class PlayerController : MonoBehaviour
         //had an issue where if i had jump input, it would just wait until after the dash is done to call it
         if (context.performed && coyoteTime < coyoteMaxTime && !dashing)
         {
-            Debug.Log("jump");
             wasJumpTriggered = true;
             //when we do jump max out the time so we cant double jump
             coyoteTime = coyoteMaxTime;
