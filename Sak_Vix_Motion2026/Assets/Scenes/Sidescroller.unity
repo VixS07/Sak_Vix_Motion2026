@@ -1774,10 +1774,10 @@ MonoBehaviour:
   dashTime: 0
   dashMaxTime: 1
   dashSpeed: 4
-  chargeTime: 0
-  chargeMaxTime: 3
   chargeSpeed: 0
   isDashing: 0
+  maxChargeSpeed: 6
+  scaleChargeSpeed: 1.5
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0

@@ -38,10 +38,12 @@ public class PlayerController : MonoBehaviour
     public float dashSpeed;
 
     //charge
-    public float chargeTime;
-    public float chargeMaxTime;
+    //public float chargeTime;
+    //public float chargeMaxTime;
     public float chargeSpeed;
     public bool isDashing;
+    public float maxChargeSpeed;
+    public float scaleChargeSpeed;
 
     public enum FacingDirection
     {
@@ -70,8 +72,6 @@ public class PlayerController : MonoBehaviour
         //making sure sprtint time is above sprint max time
         dashTime = dashMaxTime + 1f;
     }
-
-    // Update is called once per frame
     void FixedUpdate()
     {
         //The input from the player needs to be determined and then passed in the to the MovementUpdate which should
@@ -91,26 +91,12 @@ public class PlayerController : MonoBehaviour
         {
             coyoteTime = 0;
         }
-        //if (dashing)
-        //{
-        //    dashTime += Time.deltaTime;
-        //}
-        //if(dashTime >= dashMaxTime)
-        //{
-        //    dashing = false;
-        //    dashTime = dashMaxTime + 1f;
-        //}
+        ChargeUpdate();
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
         currentVelocity.y = rb.linearVelocity.y;
-        //if we are holding k (charging up the dash), call charge
-        if (Keyboard.current.kKey.isPressed && !isDashing)
-        {
-            chargeTime += Time.deltaTime;
-        }
-        ChargeUpdate();
 
         //if we are dahsing, call upon dash movement
         if(dashing)
@@ -176,17 +162,26 @@ public class PlayerController : MonoBehaviour
 
     public void ChargeUpdate()
     {
-
-        if(chargeTime >= chargeMaxTime)
+        //if we are holding k (charging up the dash), call charge
+        if (Keyboard.current.kKey.isPressed)
         {
-            chargeSpeed = 2;
-            isDashing = true;
-            dashTime = 0f;
+            //chargeTime += Time.deltaTime;
+            chargeSpeed += (1f * Time.deltaTime) * scaleChargeSpeed;
+        }
+
+        if (chargeSpeed >= maxChargeSpeed)
+        {
+            chargeSpeed = maxChargeSpeed;
+            Debug.Log("release to dash");
         }
         if (isDashing)
         {
-            chargeTime = 0f;
             dashing = true;
+        }
+        if (Keyboard.current.kKey.wasReleasedThisFrame)
+        {
+            dashTime = 0f;
+            isDashing = true;
         }
 
     }
@@ -194,11 +189,6 @@ public class PlayerController : MonoBehaviour
 
     private Vector2 DashUpdate(Vector2 currentVelocity, Vector2 playerInput)
     {
-        //when we hold the k key, start charging up the charge 
-        if (Keyboard.current.kKey.isPressed && chargeTime > chargeMaxTime)
-        {
-            chargeTime += Time.deltaTime;
-        }
 
         //used facing direction since I know ive played games where im standing still and still able to dash
         //so I wanted to emulate that
@@ -223,7 +213,7 @@ public class PlayerController : MonoBehaviour
         if (dashTime >= dashMaxTime)
         {
             chargeSpeed = 0f;
-            chargeTime = 0;
+            //chargeTime = 0;
             dashing = false;
             isDashing = false;
         }
