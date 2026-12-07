@@ -31,10 +31,17 @@ public class PlayerController : MonoBehaviour
     public float terminalSpeed;
     FacingDirection current;
 
+    //dashing
     public bool dashing;
     public float dashTime;
     public float dashMaxTime;
     public float dashSpeed;
+
+    //charge
+    public float chargeTime;
+    public float chargeMaxTime;
+    public float chargeSpeed;
+    public bool isDashing;
 
     public enum FacingDirection
     {
@@ -98,6 +105,12 @@ public class PlayerController : MonoBehaviour
     private void MovementUpdate(Vector2 playerInput)
     {
         currentVelocity.y = rb.linearVelocity.y;
+        //if we are holding k (charging up the dash), call charge
+        if (Keyboard.current.kKey.isPressed && !isDashing)
+        {
+            chargeTime += Time.deltaTime;
+        }
+        ChargeUpdate();
 
         //if we are dahsing, call upon dash movement
         if(dashing)
@@ -161,35 +174,59 @@ public class PlayerController : MonoBehaviour
         return currentVelocity;
     }
 
+    public void ChargeUpdate()
+    {
+
+        if(chargeTime >= chargeMaxTime)
+        {
+            chargeSpeed = 2;
+            isDashing = true;
+            dashTime = 0f;
+        }
+        if (isDashing)
+        {
+            chargeTime = 0f;
+            dashing = true;
+        }
+
+    }
+
+
     private Vector2 DashUpdate(Vector2 currentVelocity, Vector2 playerInput)
     {
+        //when we hold the k key, start charging up the charge 
+        if (Keyboard.current.kKey.isPressed && chargeTime > chargeMaxTime)
+        {
+            chargeTime += Time.deltaTime;
+        }
+
         //used facing direction since I know ive played games where im standing still and still able to dash
         //so I wanted to emulate that
         //dash towards the left
-        if(current == FacingDirection.left)
+        if (current == FacingDirection.left)
         {
-            currentVelocity.x = -dashSpeed;
-
+            currentVelocity.x = -dashSpeed - chargeSpeed;
         }
         //dash towards the right
         if(current == FacingDirection.right)
         {
-            currentVelocity.x = dashSpeed;
+            currentVelocity.x = dashSpeed + chargeSpeed;
         }
         //prevents diagonal dashing
         currentVelocity.y = 0;
 
         //increase our dash time tracker
         dashTime += Time.deltaTime;
-        
+
+
         //turn off dashing when we pass the time
         if (dashTime >= dashMaxTime)
         {
+            chargeSpeed = 0f;
+            chargeTime = 0;
             dashing = false;
+            isDashing = false;
         }
-
-        Debug.Log("dashing");
-
 
         return currentVelocity;
     }
