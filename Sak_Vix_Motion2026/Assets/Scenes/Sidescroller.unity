@@ -1764,7 +1764,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   gravity: 0
-  apexHeight: 4
+  apexHeight: 8
   apexTime: 0.7
   InitialJumpVelocity: 0
   coyoteMaxTime: 0.5
@@ -1778,6 +1778,11 @@ MonoBehaviour:
   isDashing: 0
   maxChargeSpeed: 6
   scaleChargeSpeed: 1.5
+  onLeftWall: 0
+  onRightWall: 0
+  wallDist: 2
+  wallGravity: 0
+  wallJumpLaunch: 4
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
@@ -1843,7 +1848,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.06239605, y: -0.06729436}
+  m_Offset: {x: 0.00013756752, y: -0.06729436}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -1853,7 +1858,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.8543587, y: 1.1345887}
+  m_Size: {x: 0.9794259, y: 1.1345887}
   m_EdgeRadius: 0
 --- !u!50 &1433354318
 Rigidbody2D:

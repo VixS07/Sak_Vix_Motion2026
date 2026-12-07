@@ -8,9 +8,9 @@ public class PlayerController : MonoBehaviour
     Vector2 playerInput = new Vector2();
     Rigidbody2D rb;
 
-    public float maxSpeed;
-    public float accelerationTime;
-    public float decelerationTime;
+    float maxSpeed;
+    float accelerationTime;
+    float decelerationTime;
     float maxAcceleration;
     float maxDeceleration;
     public Vector2 currentVelocity;
@@ -27,7 +27,7 @@ public class PlayerController : MonoBehaviour
     public float coyoteMaxTime;
     public float coyoteTime;
 
-    bool wasJumpTriggered;
+    public bool wasJumpTriggered;
     public float terminalSpeed;
     FacingDirection current;
 
@@ -38,12 +38,17 @@ public class PlayerController : MonoBehaviour
     public float dashSpeed;
 
     //charge
-    //public float chargeTime;
-    //public float chargeMaxTime;
     public float chargeSpeed;
     public bool isDashing;
     public float maxChargeSpeed;
     public float scaleChargeSpeed;
+
+    //wall jump
+    public bool onLeftWall;
+    public bool onRightWall;
+    public float wallDist;
+    public float wallGravity;
+    public float wallJumpLaunch;
 
     public enum FacingDirection
     {
@@ -55,7 +60,7 @@ public class PlayerController : MonoBehaviour
         idle, move, walk, jump
     }
 
-    private MoveState currentMoveState = MoveState.idle;
+    //private MoveState currentMoveState = MoveState.idle;
 
     // Start is called before the first frame update
     void Start()
@@ -66,7 +71,7 @@ public class PlayerController : MonoBehaviour
         maxDeceleration = maxSpeed / decelerationTime;
 
         //gravity
-        gravity = -2 * apexHeight / ((apexTime)*(apexTime));
+        gravity = -2 * apexHeight / (Mathf.Pow(apexTime, 2));
         InitialJumpVelocity = 2 * apexHeight / apexTime;
 
         //making sure sprtint time is above sprint max time
@@ -90,6 +95,9 @@ public class PlayerController : MonoBehaviour
         else if (IsGrounded() && !wasJumpTriggered)
         {
             coyoteTime = 0;
+            //ensure we dont get stuck in corners
+            onLeftWall = false;
+            onRightWall = false;
         }
         ChargeUpdate();
     }
@@ -97,6 +105,7 @@ public class PlayerController : MonoBehaviour
     private void MovementUpdate(Vector2 playerInput)
     {
         currentVelocity.y = rb.linearVelocity.y;
+        currentVelocity.y += gravity * Time.deltaTime;
 
         //if we are dahsing, call upon dash movement
         if(dashing)
@@ -108,6 +117,12 @@ public class PlayerController : MonoBehaviour
         if (!dashing)
         {
             currentVelocity = WalkUpdate(currentVelocity, playerInput);
+        }
+
+        //wall jump
+        if (OnWall())
+        {
+            currentVelocity = WallJump(currentVelocity);
         }
 
 
@@ -144,12 +159,14 @@ public class PlayerController : MonoBehaviour
 
         if (wasJumpTriggered)
         {
+            //go up
             currentVelocity.y = InitialJumpVelocity;
+
+            //reset
             wasJumpTriggered = false;
         }
 
         //apply gravity
-
         currentVelocity.y += gravity * Time.deltaTime;
 
         if (currentVelocity.y < terminalSpeed)
@@ -158,6 +175,63 @@ public class PlayerController : MonoBehaviour
         }
 
         return currentVelocity;
+    }
+    public bool OnWall()
+    {
+        //checking towards the left
+        if (Physics2D.Raycast(transform.position, Vector2.left, wallDist, ground)){
+            onLeftWall = true;
+        }
+        //checking towards the right
+        else if (Physics2D.Raycast(transform.position, Vector2.right, wallDist, ground)){
+            onRightWall= true;
+        }
+        else
+        {
+            onRightWall = false;
+            onLeftWall= false;
+        }
+
+        if(onLeftWall || onRightWall)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
+    }
+    private Vector2 WallJump(Vector2 currentVel)
+    {
+        //lessen gravity to give a sliding effect, only when we are not trying to jump
+        if (!wasJumpTriggered)
+        {
+            wallGravity = -2;
+            currentVel.y = wallGravity;
+        }
+        if (wasJumpTriggered)
+        {
+            //go up
+            currentVel.y = InitialJumpVelocity;
+
+            //check facing direction so we know which way our jump should go
+            //jump towards the right
+            if (current == FacingDirection.left)
+            {
+                currentVelocity.x = wallJumpLaunch;
+            }
+            //jump towards the left
+            if (current == FacingDirection.right)
+            {
+                currentVelocity.x = -wallJumpLaunch;
+            }
+        }
+
+        //reset coyote time so we are able to jump
+        coyoteTime = 0f;
+
+
+        return currentVel;
     }
 
     public void ChargeUpdate()
@@ -279,6 +353,7 @@ public class PlayerController : MonoBehaviour
         //had an issue where if i had jump input, it would just wait until after the dash is done to call it
         if (context.performed && coyoteTime < coyoteMaxTime && !dashing)
         {
+            Debug.Log("jump");
             wasJumpTriggered = true;
             //when we do jump max out the time so we cant double jump
             coyoteTime = coyoteMaxTime;
