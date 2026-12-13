@@ -13,7 +13,7 @@ public class PlayerController : MonoBehaviour
     Vector2 playerInput = new Vector2();
     Rigidbody2D rb;
 
-    float maxSpeed = 4f;
+    float maxSpeed = 8f;
     float accelerationTime = 0.6f;
     float decelerationTime = 0.5f;
     float maxAcceleration;
@@ -54,8 +54,6 @@ public class PlayerController : MonoBehaviour
     public float wallDist;
     public float wallGravity;
     public float wallJumpLaunch;
-    public bool sliding;
-    public float wallInitialVelocity;
 
     public enum FacingDirection
     {
@@ -109,6 +107,7 @@ public class PlayerController : MonoBehaviour
         ChargeUpdate();
 
         StateUpdate();
+        Debug.Log(OnWall());
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -126,12 +125,6 @@ public class PlayerController : MonoBehaviour
         if (!dashing)
         {
             currentVelocity = WalkUpdate(currentVelocity, playerInput);
-        }
-
-        //wall jump
-        if (OnWall())
-        {
-            currentVelocity = WallJump(currentVelocity);
         }
 
 
@@ -179,22 +172,22 @@ public class PlayerController : MonoBehaviour
             //are we on the wall
             if (OnWall())
             {
-                //go up
-                currentVelocity.y = wallInitialVelocity;
+                ////go up
+                //currentVelocity.y = wallInitialVelocity;
 
-                //check facing direction so we know which way our jump should go
-                //jump towards the right
-                if (current == FacingDirection.left)
-                {
-                    currentVelocity.x = wallJumpLaunch;
-                    Debug.Log("right");
-                }
-                //jump towards the left
-                if (current == FacingDirection.right)
-                {
-                    currentVelocity.x = -wallJumpLaunch;
-                }
-
+                ////check facing direction so we know which way our jump should go
+                ////jump towards the right
+                //if (current == FacingDirection.left)
+                //{
+                //    currentVelocity.x = wallJumpLaunch;
+                //    Debug.Log("right");
+                //}
+                ////jump towards the left
+                //if (current == FacingDirection.right)
+                //{
+                //    currentVelocity.x = -wallJumpLaunch;
+                //}
+                currentVelocity = WallJump(currentVelocity);
             }
 
             //reset
@@ -229,44 +222,28 @@ public class PlayerController : MonoBehaviour
 
         if(onLeftWall || onRightWall)
         {
+            terminalSpeed = -2f;
             return true;
         }
         else
         {
+            terminalSpeed = -6f;
             return false;
         }
     }
     private Vector2 WallJump(Vector2 currentVel)
     {
-        //lessen gravity to give a sliding effect, only when we are not trying to jump
-        //if (sliding)
-        //{
-        //    wallGravity = -2;
-        //    currentVel.y = wallGravity;
-        //}
+        //go up
+        currentVel.y = InitialJumpVelocity;
 
-        //if (wasJumpTriggered)
-        //{
-        //    ////go up
-        //    //currentVel.y = InitialJumpVelocity;
-            
-        //    //check facing direction so we know which way our jump should go
-        //    //jump towards the right
-        //    if (current == FacingDirection.left)
-        //    {
-        //        currentVelocity.x = wallJumpLaunch;
-        //        Debug.Log("right");
-        //    }
-        //    //jump towards the left
-        //    if (current == FacingDirection.right)
-        //    {
-        //        currentVelocity.x = -wallJumpLaunch;
-        //    }
-        //}
-
-        //reset coyote time so we are able to jump
-        coyoteTime = 0f;
-
+        if (onLeftWall)
+        {
+            currentVel.x = wallJumpLaunch;
+        }
+        if (onRightWall)
+        {
+            currentVel.x = -wallJumpLaunch;
+        }
 
         return currentVel;
     }
@@ -446,7 +423,7 @@ public class PlayerController : MonoBehaviour
         //if we use jump input and were within the coyote time window
         //dont get jump input when we are dashing
         //had an issue where if i had jump input, it would just wait until after the dash is done to call it
-        if (context.performed && coyoteTime < coyoteMaxTime && !dashing)
+        if (context.performed && coyoteTime < coyoteMaxTime && !dashing || context.performed && OnWall())
         {
             wasJumpTriggered = true;
             //when we do jump max out the time so we cant double jump

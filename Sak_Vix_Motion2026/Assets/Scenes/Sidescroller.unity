@@ -1708,8 +1708,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1433354315}
-  - component: {fileID: 1433354319}
   - component: {fileID: 1433354314}
+  - component: {fileID: 1433354319}
   - component: {fileID: 1433354316}
   - component: {fileID: 1433354313}
   - component: {fileID: 1433354318}
@@ -1790,8 +1790,6 @@ MonoBehaviour:
   wallDist: 2
   wallGravity: 0
   wallJumpLaunch: 8
-  sliding: 0
-  wallInitialVelocity: 10
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
