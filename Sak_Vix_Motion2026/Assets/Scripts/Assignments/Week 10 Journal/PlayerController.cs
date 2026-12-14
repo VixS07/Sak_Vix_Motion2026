@@ -119,6 +119,8 @@ public class PlayerController : MonoBehaviour
         ChargeUpdate();
 
         StateUpdate();
+
+
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -146,6 +148,13 @@ public class PlayerController : MonoBehaviour
         //moving the rigid body
         //https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/linearvelocity
         rb.linearVelocity = currentVelocity;
+
+        if (OnWall())
+        {
+            bounced = false;
+            firstBounce = false;
+            bounceHeight = 20f;
+        }
     }
 
     private Vector2 WalkUpdate(Vector2 currentVelocity, Vector2 playerInput)
