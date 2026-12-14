@@ -55,6 +55,14 @@ public class PlayerController : MonoBehaviour
     public float wallGravity;
     public float wallJumpLaunch;
 
+    //trampoline
+    public float trampolineDist;
+    public LayerMask trampolineLayer;
+    public float trampolineVelY;
+    public bool storing;
+    public bool firstBounce;
+    public float bounceHeight;
+
     public enum FacingDirection
     {
         left, right
@@ -107,7 +115,7 @@ public class PlayerController : MonoBehaviour
         ChargeUpdate();
 
         StateUpdate();
-        Debug.Log(OnWall());
+        Debug.Log(onTrampoline());
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -127,6 +135,10 @@ public class PlayerController : MonoBehaviour
             currentVelocity = WalkUpdate(currentVelocity, playerInput);
         }
 
+        if (onTrampoline())
+        {
+            currentVelocity = Bounce(currentVelocity);
+        }
 
         //moving the rigid body
         //https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/linearvelocity
@@ -172,21 +184,6 @@ public class PlayerController : MonoBehaviour
             //are we on the wall
             if (OnWall())
             {
-                ////go up
-                //currentVelocity.y = wallInitialVelocity;
-
-                ////check facing direction so we know which way our jump should go
-                ////jump towards the right
-                //if (current == FacingDirection.left)
-                //{
-                //    currentVelocity.x = wallJumpLaunch;
-                //    Debug.Log("right");
-                //}
-                ////jump towards the left
-                //if (current == FacingDirection.right)
-                //{
-                //    currentVelocity.x = -wallJumpLaunch;
-                //}
                 currentVelocity = WallJump(currentVelocity);
             }
 
@@ -204,6 +201,37 @@ public class PlayerController : MonoBehaviour
 
         return currentVelocity;
     }
+    public bool onTrampoline()
+    {
+        bool trampoline = Physics2D.Raycast(transform.position, Vector2.down, trampolineDist, trampolineLayer);
+        return trampoline;
+    }
+
+    public Vector2 Bounce(Vector2 velocity)
+    {
+        if (!storing)
+        {
+            trampolineVelY = velocity.y;
+            Debug.Log(trampolineVelY);
+            storing = true;
+        }
+        if(storing && !firstBounce)
+        {
+            trampolineVelY *= -2f;
+            velocity.y = trampolineVelY;
+            firstBounce = true;
+        }
+        else if (storing && firstBounce)
+        {
+            trampolineVelY *= -1f;
+            trampolineVelY -= 1.5f;
+            velocity.y = trampolineVelY;
+            storing = false;
+        }
+
+        return velocity;
+    }
+
     public bool OnWall()
     {
         //checking towards the left
@@ -227,7 +255,7 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            terminalSpeed = -6f;
+            terminalSpeed = -10f;
             return false;
         }
     }
