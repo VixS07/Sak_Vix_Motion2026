@@ -62,6 +62,7 @@ public class PlayerController : MonoBehaviour
     public bool storing;
     public bool firstBounce;
     public float bounceHeight;
+    public bool bounced;
 
     public enum FacingDirection
     {
@@ -111,11 +112,13 @@ public class PlayerController : MonoBehaviour
             //ensure we dont get stuck in corners
             onLeftWall = false;
             onRightWall = false;
+            bounced = false;
+            firstBounce = false;
+            bounceHeight = 20f;
         }
         ChargeUpdate();
 
         StateUpdate();
-        Debug.Log(onTrampoline());
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -215,16 +218,20 @@ public class PlayerController : MonoBehaviour
             Debug.Log(trampolineVelY);
             storing = true;
         }
-        if(storing && !firstBounce)
+        if (storing && !firstBounce)
         {
             trampolineVelY *= -2f;
             velocity.y = trampolineVelY;
             firstBounce = true;
+            storing = false;
+            bounced = true;
         }
+
         else if (storing && firstBounce)
         {
-            trampolineVelY *= -1f;
-            trampolineVelY -= 1.5f;
+            Debug.Log("boing");
+            bounceHeight -= 1.5f;
+            trampolineVelY = bounceHeight;
             velocity.y = trampolineVelY;
             storing = false;
         }
